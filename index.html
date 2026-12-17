@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MoneyWise — Pocket Money &amp; Savings Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M9 21V11l7 6 7-6v10' stroke='%23ffffff' stroke-width='2.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="js/validators.js"></script>
+  <script defer src="js/sample-data.js"></script>
+  <script defer src="js/analytics.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="40" height="40" fill="none">
+            <rect width="40" height="40" rx="12" fill="currentColor" class="brand-mark-bg" />
+            <path d="M12 26V14l8 7 8-7v12" stroke="#ffffff" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="29" cy="12" r="3" fill="#f59e0b" />
+          </svg>
+        </div>
+        <div class="brand-copy">
+          <h1 class="brand-title">MoneyWise</h1>
+          <p class="brand-subtitle">Student Pocket Money &amp; Savings Goal Tracker</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" id="btn-load-sample" class="btn btn-secondary">Load Sample Data</button>
+        <button type="button" id="btn-clear-all" class="btn btn-ghost-danger">Clear All</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- KPI Dashboard -->
+      <section class="kpi-grid" aria-label="Financial summary">
+        <article class="kpi-card kpi-card-balance">
+          <span class="kpi-label">Current Balance</span>
+          <strong id="kpi-balance" class="kpi-value">₹0</strong>
+          <span class="kpi-hint">Total received minus spent</span>
+        </article>
+
+        <article class="kpi-card kpi-card-received">
+          <span class="kpi-label">Total Received</span>
+          <strong id="kpi-received" class="kpi-value">₹0</strong>
+          <span class="kpi-hint">Pocket money &amp; income</span>
+        </article>
+
+        <article class="kpi-card kpi-card-spent">
+          <span class="kpi-label">Total Spent</span>
+          <strong id="kpi-spent" class="kpi-value">₹0</strong>
+          <span class="kpi-hint">All logged expenses</span>
+        </article>
+
+        <article class="kpi-card kpi-card-week" id="kpi-week-summary">
+          <span class="kpi-label">This Week (Last 7 Days)</span>
+          <div class="kpi-week-metrics">
+            <div class="kpi-week-row">
+              <span class="kpi-week-tag kpi-week-in">In</span>
+              <strong id="kpi-week-received" class="kpi-week-amount">₹0</strong>
+            </div>
+            <div class="kpi-week-row">
+              <span class="kpi-week-tag kpi-week-out">Out</span>
+              <strong id="kpi-week-spent" class="kpi-week-amount">₹0</strong>
+            </div>
+          </div>
+          <span id="kpi-week-range" class="kpi-hint">Today and 6 prior days</span>
+        </article>
+      </section>
+
+      <!-- Smart Alerts & Student Milestones -->
+      <section class="insights-strip" aria-label="Smart alerts and streaks">
+        <div class="card alerts-card">
+          <div class="card-header">
+            <h2 class="card-title">Smart Alerts</h2>
+            <span class="card-badge">Live Insights</span>
+          </div>
+          <div id="smart-alerts" class="smart-alerts-list" aria-live="polite"></div>
+        </div>
+
+        <div class="card bonus-card">
+          <div class="card-header">
+            <h2 class="card-title">Student Milestones</h2>
+            <span id="no-spend-streak" class="streak-pill">No-spend streak: 0 days</span>
+          </div>
+          <div id="bonus-strip" class="bonus-badges-grid"></div>
+        </div>
+      </section>
+
+      <!-- Primary Workspace -->
+      <div class="workspace-grid">
+        <!-- Left Column: Forms & Savings Goal -->
+        <div class="workspace-col workspace-col-left">
+          <section class="card" aria-labelledby="tx-form-heading">
+            <div class="card-header">
+              <h2 id="tx-form-heading" class="card-title">Log Transaction</h2>
+              <span class="card-subtitle">Pocket money or expense</span>
+            </div>
+
+            <form id="transaction-form" class="stack-form" novalidate>
+              <input type="hidden" id="tx-editing-id" value="">
+
+              <div id="tx-form-errors" class="form-error-summary" role="alert" hidden></div>
+
+              <fieldset class="type-toggle-group">
+                <legend class="field-label">Money In / Out</legend>
+                <div class="segmented-control">
+                  <label class="segment-option" for="tx-type-spent">
+                    <input type="radio" id="tx-type-spent" name="type" value="spent" checked>
+                    <span>Money Out (Spent)</span>
+                  </label>
+                  <label class="segment-option" for="tx-type-received">
+                    <input type="radio" id="tx-type-received" name="type" value="received">
+                    <span>Money In (Received)</span>
+                  </label>
+                </div>
+                <p id="err-tx-type" class="field-error" hidden></p>
+              </fieldset>
+
+              <div class="form-row-2">
+                <div class="field-group">
+                  <label class="field-label" for="tx-date">Date</label>
+                  <input type="date" id="tx-date" name="date" class="field-control" required>
+                  <p id="err-tx-date" class="field-error" hidden></p>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="tx-amount">Amount (₹)</label>
+                  <input type="number" id="tx-amount" name="amount" class="field-control" step="0.01" min="0.01" inputmode="decimal" placeholder="e.g. 120" required>
+                  <p id="err-tx-amount" class="field-error" hidden></p>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="tx-category">Category</label>
+                <select id="tx-category" name="category" class="field-control" required></select>
+                <p id="err-tx-category" class="field-error" hidden></p>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="tx-note">Note <span class="label-optional">(optional)</span></label>
+                <input type="text" id="tx-note" name="note" class="field-control" maxlength="120" placeholder="e.g. Canteen lunch, bus pass, monthly pocket money">
+                <p id="err-tx-note" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="tx-submit-btn" class="btn btn-primary">Add Transaction</button>
+                <button type="button" id="tx-cancel-edit-btn" class="btn btn-secondary" hidden>Cancel Edit</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card" aria-labelledby="goal-heading">
+            <div class="card-header">
+              <h2 id="goal-heading" class="card-title">Savings Goal</h2>
+              <span id="goal-active-title" class="card-subtitle">Target tracker</span>
+            </div>
+
+            <div class="goal-progress-panel">
+              <div class="goal-progress-top">
+                <span class="goal-progress-label">Progress toward goal</span>
+                <strong id="goal-progress-text" class="goal-progress-percent">0%</strong>
+              </div>
+              <div
+                id="goal-progress-bar"
+                class="progress-track"
+                role="progressbar"
+                aria-label="Savings goal progress"
+                aria-valuenow="0"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <div id="goal-progress-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <p id="goal-remaining-text" class="goal-remaining-text">Set a target amount and date to track your savings goal.</p>
+            </div>
+
+            <form id="goal-form" class="stack-form" novalidate>
+              <div id="goal-form-errors" class="form-error-summary" role="alert" hidden></div>
+
+              <div class="field-group">
+                <label class="field-label" for="goal-title">Goal Name <span class="label-optional">(optional)</span></label>
+                <input type="text" id="goal-title" name="title" class="field-control" maxlength="60" placeholder="e.g. Headphones &amp; Study Kit">
+                <p id="err-goal-title" class="field-error" hidden></p>
+              </div>
+
+              <div class="form-row-2">
+                <div class="field-group">
+                  <label class="field-label" for="goal-target-amount">Target Amount (₹)</label>
+                  <input type="number" id="goal-target-amount" name="targetAmount" class="field-control" step="0.01" min="0.01" inputmode="decimal" placeholder="e.g. 3000" required>
+                  <p id="err-goal-amount" class="field-error" hidden></p>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="goal-target-date">Target Date</label>
+                  <input type="date" id="goal-target-date" name="targetDate" class="field-control" required>
+                  <p id="err-goal-date" class="field-error" hidden></p>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" id="goal-save-btn" class="btn btn-primary">Save Goal</button>
+                <button type="button" id="goal-clear-btn" class="btn btn-secondary">Clear Goal</button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- Right Column: Category Chart & History -->
+        <div class="workspace-col workspace-col-right">
+          <section class="card" aria-labelledby="chart-heading">
+            <div class="card-header">
+              <h2 id="chart-heading" class="card-title">Spending by Category</h2>
+              <span id="chart-total-label" class="card-subtitle">All saved expenses</span>
+            </div>
+
+            <div class="chart-layout">
+              <div id="category-chart" class="category-chart-wrap"></div>
+              <ul id="category-legend" class="category-legend" aria-label="Category spending breakdown"></ul>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="history-heading">
+            <div class="card-header">
+              <div>
+                <h2 id="history-heading" class="card-title">Transaction History</h2>
+                <p id="filter-count" class="card-subtitle">Showing 0 of 0 transactions</p>
+              </div>
+              <button type="button" id="filter-clear-btn" class="btn btn-secondary btn-sm">Clear Filters</button>
+            </div>
+
+            <div class="filters-grid" role="search" aria-label="Filter transactions">
+              <div class="field-group filter-search-group">
+                <label class="field-label" for="filter-search">Search</label>
+                <input type="search" id="filter-search" class="field-control" placeholder="Search note, category, amount...">
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="filter-category">Category</label>
+                <select id="filter-category" class="field-control">
+                  <option value="all">All Categories</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="filter-type">Type</label>
+                <select id="filter-type" class="field-control">
+                  <option value="all">All Types</option>
+                  <option value="received">Received</option>
+                  <option value="spent">Spent</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="filter-date-from">From Date</label>
+                <input type="date" id="filter-date-from" class="field-control">
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="filter-date-to">To Date</label>
+                <input type="date" id="filter-date-to" class="field-control">
+              </div>
+            </div>
+
+            <p id="transaction-empty-state" class="empty-state" hidden></p>
+            <ul id="transaction-list" class="transaction-list" aria-label="Saved transactions"></ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

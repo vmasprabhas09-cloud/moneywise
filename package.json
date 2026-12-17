@@ -1,0 +1,13 @@
+{
+  "name": "moneywise",
+  "version": "1.0.0",
+  "description": "MoneyWise — Pocket Money and Savings Tracker (IAIB 2026)",
+  "main": "index.js",
+  "scripts": {
+    "test": "node tests/run-all.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}
